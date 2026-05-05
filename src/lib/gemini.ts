@@ -10,4 +10,4 @@ const getAI = () => {
 };
 
 export const ai = getAI();
-export const RESEARCH_MODEL = "gemini-3-flash-preview";
+export const RESEARCH_MODEL = "gemini-3.1-pro-preview";

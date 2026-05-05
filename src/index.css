@@ -21,6 +21,20 @@
   color: #e4e4e4;
 }
 
+@media print {
+  body {
+    background-color: white !important;
+    color: black !important;
+  }
+  nav, footer, .no-print {
+    display: none !important;
+  }
+  .max-w-5xl {
+    max-width: 100% !important;
+    border: none !important;
+  }
+}
+
 /* UI Utility Classes */
 .border-technical {
   border-color: var(--color-brand-dark);

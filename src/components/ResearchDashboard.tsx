@@ -1,13 +1,16 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, Circle, Loader2, Search, Zap, BookOpen } from 'lucide-react';
 import { type ResearchProgress } from '../services/researchService';
+import { type ResearchJob } from '../lib/storage';
 import { cn } from '../lib/utils';
 
 interface ResearchDashboardProps {
-  progress: ResearchProgress;
+  activeJob: ResearchJob;
+  onResumeJob: (e: React.MouseEvent) => void;
 }
 
-export default function ResearchDashboard({ progress }: ResearchDashboardProps) {
+export default function ResearchDashboard({ activeJob, onResumeJob }: ResearchDashboardProps) {
+  const progress = activeJob.progress;
   const getIcon = (status: string) => {
     switch (status) {
       case 'completed': return <CheckCircle2 className="text-zinc-900 dark:text-zinc-100" size={14} />;
@@ -15,6 +18,25 @@ export default function ResearchDashboard({ progress }: ResearchDashboardProps) 
       case 'failed': return <Circle className="text-red-500" size={14} />;
       default: return <Circle className="text-zinc-200" size={14} />;
     }
+  };
+
+  const stages = [
+    { id: 'clarifying', label: 'CLARIFY' },
+    { id: 'planning', label: 'PLAN' },
+    { id: 'searching', label: 'SEARCH' },
+    { id: 'extracting', label: 'EXTRACT' },
+    { id: 'verifying', label: 'VERIFY' },
+    { id: 'synthesizing', label: 'SYNTHESIZE' },
+    { id: 'citing', label: 'CITE' },
+    { id: 'exporting', label: 'EXPORT' }
+  ];
+
+  const currentStageIndex = stages.findIndex(s => s.id === progress.status);
+  const getIsActive = (id: string) => progress.status === id;
+  const getIsCompleted = (id: string, index: number) => {
+    if (progress.status === 'completed') return true;
+    if (currentStageIndex === -1) return false;
+    return index < currentStageIndex;
   };
 
   return (
@@ -26,22 +48,15 @@ export default function ResearchDashboard({ progress }: ResearchDashboardProps) 
             <Zap size={12} /> Pipeline Execution
           </h2>
           
-          <div className="space-y-4">
-            <StatusItem 
-              label="PLANNING" 
-              active={progress.status === 'planning'} 
-              completed={['searching', 'synthesizing', 'completed'].includes(progress.status)}
-            />
-            <StatusItem 
-              label="GROUNDING" 
-              active={progress.status === 'searching'} 
-              completed={['synthesizing', 'completed'].includes(progress.status)}
-            />
-            <StatusItem 
-              label="SYNTHESIS" 
-              active={progress.status === 'synthesizing'} 
-              completed={progress.status === 'completed'}
-            />
+          <div className="space-y-3">
+            {stages.map((stage, i) => (
+              <StatusItem 
+                key={stage.id}
+                label={stage.label} 
+                active={getIsActive(stage.id)} 
+                completed={getIsCompleted(stage.id, i)}
+              />
+            ))}
           </div>
         </div>
 
@@ -96,14 +111,14 @@ export default function ResearchDashboard({ progress }: ResearchDashboardProps) 
                <p className="text-zinc-700 dark:text-zinc-300 uppercase tracking-tighter">{progress.message}</p>
              </div>
              
-             {progress.status === 'searching' && (
+             {['searching', 'extracting'].includes(progress.status) && (
                <motion.div 
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 className="mt-8 border border-brand-dark dark:border-zinc-800 p-8 flex flex-col items-center justify-center bg-brand-ui/20 dark:bg-zinc-900/20"
                >
                  <Search className="mb-4 text-brand-dark dark:text-zinc-100" size={24} />
-                 <p className="text-[10px] uppercase font-bold tracking-[0.3em]">Deep Web Grounding Active</p>
+                 <p className="text-[10px] uppercase font-bold tracking-[0.3em]">{progress.status === 'extracting' ? 'Extracting Evidence' : 'Deep Web Grounding Active'}</p>
                  <div className="mt-4 w-48 h-0.5 bg-zinc-100 dark:bg-zinc-800 relative overflow-hidden">
                     <motion.div 
                       className="absolute inset-0 bg-brand-dark dark:bg-zinc-100"
@@ -114,12 +129,31 @@ export default function ResearchDashboard({ progress }: ResearchDashboardProps) 
                </motion.div>
              )}
 
-             {progress.status === 'synthesizing' && (
+             {progress.status === 'error' && (
+               <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                className="mt-8 border border-red-500/30 p-8 flex flex-col items-center justify-center bg-red-50 dark:bg-red-950/20"
+               >
+                 <Circle className="mb-4 text-red-500" size={24} />
+                 <p className="text-[10px] uppercase text-red-500 font-bold tracking-[0.3em] mb-6">Pipeline Halted</p>
+                 <button 
+                  onClick={onResumeJob}
+                  className="px-4 py-2 bg-red-500 text-white text-[10px] font-mono uppercase font-bold hover:bg-red-600 transition-colors"
+                 >
+                   Resume / Retry
+                 </button>
+               </motion.div>
+             )}
+
+             {['synthesizing', 'citing'].includes(progress.status) && (
                <div className="space-y-2 py-4">
                  <div className="h-2 w-3/4 bg-brand-dark/5 dark:bg-zinc-800 rounded-full animate-pulse" />
                  <div className="h-2 w-full bg-brand-dark/5 dark:bg-zinc-800 rounded-full animate-pulse" />
                  <div className="h-2 w-5/6 bg-brand-dark/5 dark:bg-zinc-800 rounded-full animate-pulse" />
-                 <div className="h-8 w-24 border border-brand-dark/20 mt-4 flex items-center justify-center text-[8px] animate-pulse">COMPILING...</div>
+                 <div className="h-8 w-40 border border-brand-dark/20 mt-4 flex items-center justify-center text-[8px] animate-pulse">
+                   {progress.status === 'citing' ? 'FORMATTING CITATIONS...' : 'COMPILING EVIDENCE...'}
+                 </div>
                </div>
              )}
           </div>
@@ -150,3 +184,4 @@ function StatusItem({ label, active, completed }: { label: string, active: boole
     </div>
   );
 }
+
