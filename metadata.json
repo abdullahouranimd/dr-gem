@@ -1,0 +1,6 @@
+{
+  "name": "Aletheia | Deep Research AI",
+  "description": "An autonomous deep research agent that deconstructs complex queries, performs recursive web searches via Gemini grounding, and synthesizes multi-section reports with citations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
